@@ -1,0 +1,5 @@
+{
+  "target_calendar": "proleptic_gregorian",
+  "variables": {"pr": "amount", "tas": "state"},
+  "state_gap": "leave"
+}

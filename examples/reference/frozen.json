@@ -1,0 +1,30 @@
+{
+  "config": {
+    "state_gap": "leave",
+    "target_calendar": "proleptic_gregorian",
+    "variables": {
+      "pr": "amount",
+      "tas": "state"
+    }
+  },
+  "expected": {
+    "date.nc": "b5e8e8a3a443d17778e3e719bfaa86c63a4bde9ddffb1f5ce98d73fb9daa65a0",
+    "ledger.csv": "0ec8b2ca3f028ed31500fee69f3fe4cb7272a90ad32ce6ae86dcad43d4c5f6ba",
+    "methods.md": "019d255c467ce4da1af7c6e9e663e5dffae5cd618af34ef791c04c98d506d69c",
+    "stats.csv": "a176d4a482044c1e251f7a75f4f29d1a94972b048d8678ffdd25a382dde23a3d",
+    "year.nc": "9caaed79ae0e2c13084e3510065a5010ede8f1f2b68cf184b53440db2be45e87"
+  },
+  "input_sha256": "f69fa91ba4504f3b4dabee85e75017afa40daf3c0bc82a7728d0879065ca7376",
+  "runtime": {
+    "calendar-bench": "0.1.0",
+    "cftime": "1.6.4.post1",
+    "h5netcdf": "1.6.1",
+    "h5py": "3.13.0",
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
+    "scipy": "1.15.3",
+    "xarray": "2025.6.1"
+  },
+  "schema": 1,
+  "source_calendar": "360_day"
+}
