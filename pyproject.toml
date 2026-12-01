@@ -24,9 +24,9 @@ Issues = "https://github.com/Master-626/climate-calendar-bench/issues"
 calendar-bench = "calendar_bench.cli:main"
 
 [tool.setuptools]
-packages = ["calendar_bench"]
+packages = ["calendar_bench", "calendar_bench.static"]
 [tool.setuptools.package-data]
-calendar_bench = ["static/*"]
+"calendar_bench.static" = ["*.html", "*.css", "*.js"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"

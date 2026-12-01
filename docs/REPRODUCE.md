@@ -25,7 +25,7 @@ python scripts/build_release.py --out dist/release-b
 python scripts/release_check.py
 ```
 
-Linux CI installs Chromium with `--with-deps`. The release builder uses only the names listed in `release-files.txt`; it does not require Git and does not inspect credentials. It normalizes text to LF, builds the universal wheel using the pinned backend, and writes ZIP members in sorted order with fixed metadata. Copied media are already-captured assets, not regenerated on each build. The checksum list covers the source ZIP, wheel and evidence ZIP. The independent installed-wheel smoke test runs outside the checkout, verifies exact artifact hashes and regenerates the three original NetCDFs.
+Browser CI uses the hosted Chrome on Ubuntu 24.04 and falls back to Playwright Chromium with `--with-deps`. The release builder uses only the names listed in `release-files.txt`; it does not require Git and does not inspect credentials. It normalizes text to LF, builds the universal wheel using the pinned backend, and writes ZIP members in sorted order with fixed metadata. Copied media are already-captured assets, not regenerated on each build. The checksum list covers the source ZIP, wheel and evidence ZIP. The independent installed-wheel smoke test runs outside the checkout, verifies exact artifact hashes and regenerates the three original NetCDFs.
 
 Use `python -m pip install /path/to/the.whl` to install the released wheel. Dependencies still need to be installed (or available from an offline wheelhouse). For downloadable checksums: on Linux use `sha256sum -c SHA256SUMS.txt` in the download directory; in PowerShell use `Get-FileHash -Algorithm SHA256 -LiteralPath <file>` and compare each result.
 
