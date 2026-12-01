@@ -1,5 +1,8 @@
 """Rebuild three release kits from a reviewed literal member list, without Git or network."""
 import argparse
+import base64
+import csv
+import io
 import hashlib
 import os
 from pathlib import Path, PurePosixPath
@@ -60,8 +63,19 @@ def main():
         subprocess.run([sys.executable,"-m","build","--wheel","--no-isolation","--outdir",str(built)],
                        cwd=src,check=True,env={**os.environ,"SOURCE_DATE_EPOCH":"1577836800","PYTHONHASHSEED":"0"})
         with zipfile.ZipFile(built/WHEEL) as wheel:
-            # RECORD hashes member data, not archive metadata. Preserve all bytes.
-            archive(stage/WHEEL, [(n,wheel.read(n)) for n in wheel.namelist()])
+            # Make text and the generated RECORD independent of backend directory
+            # enumeration order and the build host's newline conventions.
+            data={n:wheel.read(n).replace(b"\r\n",b"\n") for n in wheel.namelist()
+                  if not n.endswith(".dist-info/RECORD")}
+            record=next(n for n in wheel.namelist() if n.endswith(".dist-info/RECORD"))
+            stream=io.StringIO(newline="")
+            writer=csv.writer(stream,lineterminator="\n")
+            for n,b in sorted(data.items()):
+                encoded=base64.urlsafe_b64encode(hashlib.sha256(b).digest()).rstrip(b"=").decode("ascii")
+                writer.writerow([n,"sha256="+encoded,len(b)])
+            writer.writerow([record,"",""])
+            data[record]=stream.getvalue().encode("utf-8")
+            archive(stage/WHEEL, list(data.items()))
         archive(stage/f"{SOURCE}-source.zip", [(f"{SOURCE}/{n}",blob(ROOT/n)) for n in names])
         sample=[(n,blob(ROOT/n)) for n in names if n.startswith("examples/")]
         archive(stage/f"{SOURCE}-evidence.zip", sample + [("LICENSE",blob(ROOT/"LICENSE")),("README.md",blob(ROOT/"examples"/"README.md"))])
