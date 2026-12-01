@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools==80.9.0", "wheel==0.45.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "climate-calendar-bench"
+version = "0.1.0"
+description = "Audit daily CF climate calendar conversions, date by date."
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "Calendar Bench contributors"}]
+dependencies = [
+  "xarray==2025.6.1", "numpy==2.2.6", "pandas==2.2.3",
+  "cftime==1.6.4.post1", "scipy==1.15.3", "h5netcdf==1.6.1", "h5py==3.13.0"
+]
+[project.urls]
+Source = "https://github.com/Master-626/climate-calendar-bench"
+Homepage = "https://master-626.github.io/climate-calendar-bench/"
+Issues = "https://github.com/Master-626/climate-calendar-bench/issues"
+
+[project.scripts]
+calendar-bench = "calendar_bench.cli:main"
+
+[tool.setuptools]
+packages = ["calendar_bench"]
+[tool.setuptools.package-data]
+calendar_bench = ["static/*"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
