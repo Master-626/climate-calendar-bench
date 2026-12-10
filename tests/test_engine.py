@@ -1,6 +1,5 @@
 """Engine guardrails and invariants; the literal hand oracle is separate."""
 import csv
-from pathlib import Path
 
 import numpy as np
 import pytest
