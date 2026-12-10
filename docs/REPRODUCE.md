@@ -2,14 +2,44 @@
 
 ## Audit replay
 
-Use Python 3.12 in a new virtual environment (3.11 and 3.13 are also exercised in CI). Install the project from the tagged source directory with `python -m pip install .`. The seven scientific/file-format packages are pinned. Read the methods attachment before comparing stats. The following commands need **no network** after dependency installation.
+Use Python 3.12 in a new virtual environment (Ubuntu 3.11/3.13 and Windows 3.12 are exercised in CI). Install the project from the tagged source directory with `python -m pip install .`. The seven scientific/file-format packages are pinned. Read the methods attachment before comparing stats. The following commands need **no network** after dependency installation.
 
 ```sh
 calendar-bench verify examples/reference
+calendar-bench summary examples/reference --year 2000
 calendar-bench replay --input examples/360_day.nc --frozen examples/reference/frozen.json --out runs/replayed
 ```
 
 Replay refuses if the original bytes, release or science stack differ, or if rebuilding gives different evidence. Renaming the source does not change its identity. A manifest is not a signature: do not treat hashes supplied by an untrusted party as authentication. If publishing a real research example, review permissions and metadata before sharing. The studio is local and does not publish anything.
+
+## Lint and tests, including offline setup
+
+The commands below run from the repository root. Use a local wheelhouse containing
+the versions pinned in `pyproject.toml` plus pytest 8.4.1, Ruff 0.11.13 and their
+transitive dependencies, built for the selected OS and Python version. Replace
+`/path/to/wheelhouse` with its real path (for example `C:\wheelhouse` on Windows).
+No dependency index is contacted:
+
+```sh
+python -m venv .venv
+# Linux/macOS: source .venv/bin/activate
+# Windows PowerShell: .\.venv\Scripts\Activate.ps1
+python -m pip install --no-index --find-links /path/to/wheelhouse setuptools==80.9.0 wheel==0.45.1
+python -m pip install --no-index --find-links /path/to/wheelhouse --no-build-isolation -e . pytest==8.4.1 ruff==0.11.13
+python -m ruff check .
+python -m pytest -q
+```
+
+For an already prepared environment, only the last two commands are needed.
+`pytest -q` also works because pytest explicitly includes the checkout on its
+import path. Tests use generated synthetic data or the shipped reference bundle;
+the suite makes no network requests and does not need a browser. Ruff checks
+correctness rules while retaining the existing compact formatting.
+
+Pushes and pull requests run a dedicated Ruff job and the science matrix:
+Ubuntu/Python 3.11 and 3.13, Windows/Python 3.12. The original release/browser job
+is retained. GitHub Actions installs dependencies during environment setup;
+the scientific and integrity checks themselves operate offline.
 
 ## Release kits
 
@@ -17,6 +47,7 @@ From a checkout of the tag or the official extracted source kit:
 
 ```sh
 python -m pip install -r requirements-dev.txt .
+python -m ruff check .
 python -m pytest -q
 python -m playwright install chromium
 python scripts/ui_acceptance.py

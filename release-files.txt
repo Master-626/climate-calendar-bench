@@ -47,7 +47,10 @@ requirements-dev.txt
 scripts/build_release.py
 scripts/release_check.py
 scripts/ui_acceptance.py
+tests/test_audit_schema.py
 tests/test_cli.py
 tests/test_engine.py
 tests/test_engine_guide.py
+tests/test_engine_regressions.py
 tests/test_oracle.py
+tests/test_summary.py
