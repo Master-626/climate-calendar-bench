@@ -38,6 +38,7 @@ calendar-bench studio
 calendar-bench inspect --input examples/360_day.nc
 calendar-bench run --input examples/360_day.nc --config examples/config.json --out runs/review
 calendar-bench verify runs/review
+calendar-bench summary runs/review --year 2000
 calendar-bench replay --input examples/360_day.nc --frozen runs/review/frozen.json --out runs/replay
 ```
 
@@ -47,6 +48,62 @@ calendar-bench replay --input examples/360_day.nc --frozen runs/review/frozen.js
 - `ledger.csv`：逐变量、逐策略、逐日的源/目标值与日期、原因、插补供体；被删的源日单列。
 - `stats.csv`：原版和两种结果的有效天数、季节/年均值、日累计量合计、最大值和最早峰值日期。
 - `frozen.json`、`manifest.json`、`methods.md`：绑定输入、配置、依赖版本与输出指纹；方法附件可随论文补充材料交付。哈希校验不是数字签名。
+
+### 明确配置，再检查已有结果
+
+配置只包含三个字段；随包 `examples/config.json` 使用以下决策：
+
+```json
+{
+  "target_calendar": "proleptic_gregorian",
+  "variables": {"tas": "state", "pr": "amount"},
+  "state_gap": "leave"
+}
+```
+
+`inspect` 会列出可用变量及其他变量被排除的原因。`state_gap` 可选 `leave`
+或 `linear`；后者只插补有同年有效双侧供体的新增状态量日期，原始缺测和日累计量
+始终不填。除 studio 外，成功命令输出 JSON；输入、校验或复算失败返回退出码
+**2**，错误说明写入 stderr。
+
+```bash
+calendar-bench summary examples/reference
+calendar-bench summary examples/reference --year 2000
+```
+
+`summary` 先校验证据包，再读取 `ledger.csv`，不重新计算、不改写文件。
+输出包含源日历、所选目标日历、年份、变量角色和
+`counts[策略][变量][状态]`。状态固定为 `mapped`、`source_missing`、
+`inserted`、`dropped`、`interpolated`，零值也会保留。省略 `--year` 统计全部年份；
+不存在的年份会报错。Python API 为
+`calendar_bench.audit.summarize(bundle_path, year=2000)`。
+
+随包参考结果在 2000 年的 `pr` 计数为：
+
+|策略|已映射|原始缺测|新增未填|源日被删|已插值|
+|---|---:|---:|---:|---:|---:|
+|`date`|359|0|7|1|0|
+|`year`|360|0|6|0|0|
+
+年份筛选对目标行使用目标日期，对源端删日使用源日期，避免漏计 2 月 30 日。
+这些是逐日记录数：目标网格天数不包括 `dropped`；源天数为
+`mapped + source_missing + dropped`。删日数不直接等于丢失的有效降水量，
+还需检查对应值和统计表。汇总与校验无需匹配记录中的运行库版本，复算仍要求精确匹配。
+
+### 本地检查与 CI
+
+安装项目及开发工具后，在仓库根目录执行：
+
+```bash
+python -m ruff check .
+python -m pytest -q
+```
+
+测试使用临时文件，不请求网络；直接执行 `pytest -q` 也支持从源码目录导入。
+离线安装所需的本地 wheelhouse 命令见[测试/恢复/构建](docs/REPRODUCE.md)。
+push 和 pull request 都运行 Ruff 与 pytest；科学验收覆盖 Ubuntu/Python 3.11、
+3.13 和 Windows/Python 3.12，原有发行包、独立安装与浏览器验收保留。
+发行检查需要完整仓库中原有的媒体文件，纯文本源码附件省略的媒体不应被替换。
 
 ### 适用边界
 
