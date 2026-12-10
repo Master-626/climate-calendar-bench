@@ -118,7 +118,9 @@ def _target_dates(years, calendar):
 
 def _index_map(source_axis, target, strategy, target_labels):
     marker = xr.Dataset({"row": ("time", np.arange(source_axis.size, dtype=np.int64))},
-                        coords={"time": source_axis})
+                        # Auxiliary coordinates can be named "row" too. Only
+                        # the time variable belongs in this provenance marker.
+                        coords={"time": source_axis.variable})
     remapped = marker.convert_calendar(target, align_on=strategy, use_cftime=True)
     lookup = {_as_date(d): int(i) for d, i in zip(remapped.time.values, remapped.row.values)}
     if len(lookup) != remapped.sizes["time"] or not set(lookup).issubset(target_labels):
