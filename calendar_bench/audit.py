@@ -143,7 +143,8 @@ def run_audit(input_path, config, out_dir):
 
 def replay(input_path, frozen_path, out_dir):
     record = read_json(frozen_path)
-    if not isinstance(record, dict) or record.get("schema") != 1 or record.get("runtime") != runtime():
+    if (not isinstance(record, dict) or type(record.get("schema")) is not int
+            or record["schema"] != 1 or record.get("runtime") != runtime()):
         raise ValueError("Replay needs schema 1 and the exact recorded engine/science dependency versions.")
     return _build(input_path, record.get("config"), out_dir, record)
 
@@ -156,6 +157,8 @@ def verify(path):
     ):
         raise ValueError("Incomplete, unexpected or linked files in bundle.")
     manifest = read_json(path/"manifest.json")
+    if not isinstance(manifest, dict) or type(manifest.get("schema")) is not int:
+        raise ValueError("Invalid manifest schema: expected integer 1.")
     if manifest != {"schema": 1, "sha256": {k:digest(path/k) for k in PAYLOAD}}:
         raise ValueError("Evidence SHA-256 mismatch; use a clean run or trusted original.")
     frozen = read_json(path/"frozen.json")
@@ -172,3 +175,45 @@ def verify(path):
     if frozen.get("expected") != {k:digest(path/k) for k in DATA}:
         raise ValueError("Frozen evidence mismatch.")
     return manifest
+
+
+def summarize(path, year=None):
+    """Verify a bundle and count ledger statuses by strategy and variable.
+
+    An optional year selects target dates and source-only drops in that year.
+    Counts include zero-valued statuses and never modify or recompute evidence.
+    """
+    if year is not None and (type(year) is not int or not 1583 <= year <= 9999):
+        raise ValueError("Summary year must be an integer from 1583 through 9999.")
+    path = Path(path)
+    verify(path)
+    frozen = read_json(path / "frozen.json")
+    config = frozen["config"]
+    variables = dict(sorted(config["variables"].items()))
+    counts = {strategy: {name: dict.fromkeys(engine.STATUSES, 0) for name in variables}
+              for strategy in engine.STRATEGIES}
+    years = set()
+    with (path / "ledger.csv").open(newline="", encoding="utf-8") as stream:
+        reader = csv.DictReader(stream)
+        required = {"strategy", "variable", "role", "source_date", "target_date", "status"}
+        if not required.issubset(reader.fieldnames or ()):
+            raise ValueError("Ledger is missing columns required for a summary.")
+        for row in reader:
+            strategy, name, status = row["strategy"], row["variable"], row["status"]
+            date = row["target_date"] or row["source_date"]
+            if (strategy not in counts or name not in variables or status not in engine.STATUSES
+                    or row["role"] != variables[name] or not isinstance(date, str)
+                    or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", date)):
+                raise ValueError("Ledger contains an invalid strategy, variable, role, status or date.")
+            row_year = int(date[:4])
+            years.add(row_year)
+            if year is None or row_year == year:
+                counts[strategy][name][status] += 1
+    if not years:
+        raise ValueError("Ledger contains no daily rows.")
+    if year is not None and year not in years:
+        raise ValueError(f"Year {year} is not present in this bundle.")
+    return {"source_calendar": frozen["source_calendar"],
+            "target_calendar": config["target_calendar"],
+            "years": sorted(years) if year is None else [year],
+            "variables": variables, "counts": counts}
